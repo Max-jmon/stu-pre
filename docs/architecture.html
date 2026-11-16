@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>architecture</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #f7f9fc; }
+  #canvas {
+    width: 1120px; padding: 28px 30px 22px; background: #f7f9fc;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    color: #24364b;
+  }
+  .head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .head h1 { font-size: 20px; color: #1f4e79; letter-spacing: .4px; }
+  .head span { font-size: 12.5px; color: #8a9bb0; }
+
+  .layer { position: relative; background: #fff; border: 1px solid #e3e9f2; border-radius: 14px;
+           box-shadow: 0 2px 10px rgba(31,78,121,.05); padding: 13px 16px 14px 56px; }
+  .layer::before {
+    content: attr(data-layer); position: absolute; left: 0; top: 0; bottom: 0; width: 38px;
+    display: flex; align-items: center; justify-content: center;
+    writing-mode: vertical-rl; letter-spacing: 4px; font-size: 12.5px; font-weight: 600;
+    color: #fff; background: #1f4e79; border-radius: 13px 0 0 13px;
+  }
+  .layer.alt::before { background: #4a90c2; }
+  .layer-title { font-size: 13px; font-weight: 700; color: #1f4e79; margin-bottom: 9px; }
+  .layer-title em { font-style: normal; font-weight: 400; color: #8a9bb0; font-size: 12px; margin-left: 7px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip { font-size: 13px; line-height: 1; padding: 7px 11px; border-radius: 8px;
+          background: #eef4fb; color: #1f4e79; border: 1px solid #dbe7f5; white-space: nowrap; }
+  .chip.solid { background: #1f4e79; color: #fff; border-color: #1f4e79; }
+  .chip.warm { background: #fdf3e4; color: #a0690f; border-color: #f2d3a4; }
+  .chip.green { background: #eefaf0; color: #3d8549; border-color: #cbe7d2; }
+  .chip.violet { background: #f3effc; color: #57469f; border-color: #dbd2f4; }
+  .chip.ghost { background: #fff; color: #6b7c92; border-style: dashed; }
+
+  .conn { height: 44px; display: flex; flex-direction: column; align-items: center;
+          justify-content: center; position: relative; }
+  .conn .line { width: 2px; height: 17px; background: #c3d4e6; }
+  .conn .tri { width: 0; height: 0; border-left: 5px solid transparent;
+               border-right: 5px solid transparent; border-top: 7px solid #9dbbd6; }
+  .conn .lbl { position: absolute; left: 50%; margin-left: 13px;
+               font-size: 12px; color: #7d8fa6; background: #f7f9fc; padding: 2px 0 2px 8px;
+               white-space: nowrap; }
+
+  /* stretch 让左侧业务面板和右侧两栏等高，避免左下角出现空白 */
+  .split { display: grid; grid-template-columns: 1.62fr 1fr; gap: 12px; align-items: stretch; }
+  .panel { border: 1px solid #e8eef7; border-radius: 10px; padding: 10px 12px 11px; background: #fbfdff; }
+  .panel.warm { border-color: #f6e2c4; background: #fffcf6; }
+  .panel.dashed { border-style: dashed; border-color: #d6dcea; background: #fafaff; }
+  .panel h3 { font-size: 13px; color: #1f4e79; margin-bottom: 7px; font-weight: 700; }
+  .panel h3 em { font-style: normal; font-weight: 400; color: #93a3b8; font-size: 11.5px; margin-left: 6px; }
+  .panel .chip { font-size: 12.4px; padding: 6px 9px; }
+
+  .group { display: grid; grid-template-columns: 34px 1fr; gap: 6px; align-items: start;
+           margin-top: 7px; }
+  .glabel { font-size: 11.8px; color: #93a3b8; padding-top: 7px; text-align: right; }
+
+  .footer { display: flex; justify-content: space-between; align-items: center;
+            margin-top: 14px; font-size: 12px; color: #93a3b8; }
+  .legend { display: flex; gap: 14px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; }
+</style>
+</head>
+<body>
+<div id="canvas">
+  <div class="head">
+    <h1>学生学业风险预警系统 · 系统架构</h1>
+    <span>Vue 3 → FastAPI → 模型服务 → SQLite　|　41 个 REST 接口 · 5 张业务表 · 34 项回归测试</span>
+  </div>
+
+  <!-- 1. 客户端 -->
+  <div class="layer" data-layer="客户端">
+    <div class="layer-title">浏览器 <em>10 个页面 · 菜单按角色渲染</em></div>
+    <div class="chips">
+      <span class="chip solid">Vue 3 + Vite</span>
+      <span class="chip">Element Plus</span>
+      <span class="chip">ECharts</span>
+      <span class="chip">vue-router 守卫</span>
+      <span class="chip">axios 拦截器</span>
+      <span class="chip ghost">工作台 / 学生 / 预测 / 预警 / 批次 / 看板</span>
+    </div>
+  </div>
+
+  <div class="conn">
+    <div class="line"></div><div class="tri"></div>
+    <span class="lbl">REST /api/* · Bearer JWT · X-Request-ID</span>
+  </div>
+
+  <!-- 2. 接入层 -->
+  <div class="layer alt" data-layer="接入层">
+    <div class="layer-title">FastAPI 网关 <em>路由 → 依赖注入 → 服务</em></div>
+    <div class="chips">
+      <span class="chip warm">RequestContext 中间件</span>
+      <span class="chip">JWT 验签</span>
+      <span class="chip">require_roles</span>
+      <span class="chip">资源级校验</span>
+      <span class="chip">Pydantic 校验</span>
+      <span class="chip">StaticFiles 托管 dist</span>
+    </div>
+  </div>
+
+  <div class="conn">
+    <div class="line"></div><div class="tri"></div>
+    <span class="lbl">同步调用</span>
+  </div>
+
+  <!-- 3. 服务层 -->
+  <div class="layer" data-layer="服务层">
+    <div class="split">
+      <div class="panel">
+        <h3>业务服务 <em>routers / batch_service</em></h3>
+        <div class="group">
+          <span class="glabel">档案</span>
+          <div class="chips">
+            <span class="chip">学生 CRUD</span><span class="chip">20 周行为曲线</span><span class="chip">用户与角色</span>
+          </div>
+        </div>
+        <div class="group">
+          <span class="glabel">预测</span>
+          <div class="chips">
+            <span class="chip">单人预测</span><span class="chip">影响因素 Top-8</span><span class="chip">风险趋势</span>
+          </div>
+        </div>
+        <div class="group">
+          <span class="glabel">预警</span>
+          <div class="chips">
+            <span class="chip">预警名单 / CSV</span><span class="chip">批次汇总与对比</span><span class="chip">干预记录</span>
+          </div>
+        </div>
+        <div class="group">
+          <span class="glabel">看板</span>
+          <div class="chips">
+            <span class="chip">模型对比</span><span class="chip">窗口敏感性</span><span class="chip">校准曲线</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel warm" style="margin-bottom:10px">
+          <h3>异步批量任务 <em>jobs.py</em></h3>
+          <div class="chips">
+            <span class="chip warm">job_id + 进度轮询</span>
+            <span class="chip warm">Idempotency-Key 幂等</span>
+            <span class="chip warm">后台线程 · 内存注册表</span>
+          </div>
+        </div>
+        <div class="panel dashed">
+          <h3>LLM 预警解读 <em>可选 · 失败降级</em></h3>
+          <div class="chips">
+            <span class="chip violet">证据包约束</span>
+            <span class="chip violet">强制 JSON</span>
+            <span class="chip violet">数字忠实度校验</span>
+            <span class="chip violet">模板降级</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="conn">
+    <div class="line"></div><div class="tri"></div>
+    <span class="lbl">predict / explain（一次矩阵推理）</span>
+  </div>
+
+  <!-- 4. 模型层 -->
+  <div class="layer alt" data-layer="模型层">
+    <div class="layer-title">models/bundle <em>启动后台预热 · 懒加载缓存 · 重训后替换即生效</em></div>
+    <div class="chips">
+      <span class="chip solid">XGBoost</span>
+      <span class="chip solid">LSTM（PyTorch）</span>
+      <span class="chip green">Platt 概率校准</span>
+      <span class="chip">特征标准化</span>
+      <span class="chip green">SHAP 等价贡献值</span>
+      <span class="chip">20 周 × 27 维 + 39 维静态</span>
+    </div>
+  </div>
+
+  <div class="conn">
+    <div class="line"></div><div class="tri"></div>
+    <span class="lbl">SQLAlchemy · 版本化迁移（幂等）</span>
+  </div>
+
+  <!-- 5. 数据层 -->
+  <div class="layer" data-layer="数据层">
+    <div class="layer-title">SQLite <em>开发/演示零配置；生产换 PostgreSQL + Alembic</em></div>
+    <div class="chips">
+      <span class="chip">users</span>
+      <span class="chip">students</span>
+      <span class="chip">weekly_records</span>
+      <span class="chip warm">predictions（batch_id）</span>
+      <span class="chip green">interventions</span>
+      <span class="chip ghost">_schema_migrations</span>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="legend">
+      <span><i style="background:#1f4e79"></i>核心链路</span>
+      <span><i style="background:#f0c07a"></i>异步 / 可选路径</span>
+      <span><i style="background:#8ec29b"></i>可信度与可解释</span>
+    </div>
+    <span>交付：Docker 多阶段构建 · docker compose · GitHub Actions（测试 / 前端构建 / 镜像构建）</span>
+  </div>
+</div>
+</body>
+</html>

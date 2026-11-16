@@ -15,17 +15,9 @@
 
 ## 1. 系统架构
 
-```mermaid
-flowchart LR
-    U["浏览器"] -->|HTTP| F["前端 Vue3 + Element Plus<br/>登录/工作台/学生管理/风险预测/预警名单/批次历史/实验看板"]
-    F -->|REST API + JWT| B["后端 FastAPI<br/>鉴权 · CRUD · 预测 · 批次 · 任务 · 看板"]
-    B -->|SQLAlchemy| DB[("SQLite<br/>users/students/weekly_records/predictions/interventions")]
-    B -->|加载 models/bundle| M["模型层<br/>XGBoost + LSTM"]
-    M -->|风险概率| B
-    B -->|后台线程 + 内存注册表| J["异步批量任务<br/>job_id / 进度 / 幂等"]
-    J -->|run_batch| M
-    B -->|JSON + X-Request-ID| F
-```
+![系统架构](docs/architecture.png)
+
+> 架构图源码见 [`docs/architecture.html`](docs/architecture.html)（HTML/CSS 排版后渲染为 2x PNG，配色与前端一致，改架构时改 HTML 重新截图即可）。
 
 | 层 | 技术 | 说明 |
 |---|---|---|
@@ -35,6 +27,19 @@ flowchart LR
 | 模型 | PyTorch(LSTM) + XGBoost | 由 `src/` 的研究代码训练并导出，启动时后台预热 |
 | LLM 解读 | 智谱 GLM `glm-4-flash`（OpenAI 兼容协议） | 预警解读与干预建议；数字校验 + 模板降级 |
 | 交付 | Docker 多阶段构建 + docker compose + GitHub Actions | 一条命令起服务；CI 跑数据/训练/建库/34 项测试 + 前端构建 + 镜像构建 |
+
+### 界面预览
+
+<p align="center">
+  <img src="docs/screenshots/01-dashboard.png" width="49%" alt="工作台：学生规模、风险分档、高风险 Top8" />
+  <img src="docs/screenshots/02-predict.png" width="49%" alt="风险预测：概率、20 周行为曲线、影响因素 Top-8" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/03-alerts-batch.png" width="49%" alt="预警名单：分级筛选、批次历史与对比" />
+  <img src="docs/screenshots/05-analytics.png" width="49%" alt="实验看板：模型对比、窗口敏感性、概率校准" />
+</p>
+
+<sub>截图来自仓库自带演示库（400 名学生），`py run.py` 后即可复现；不含任何真实个人数据。</sub>
 
 ---
 
@@ -48,6 +53,7 @@ student pre/
 ├── docker-compose.yml          # 一条命令起服务（环境变量 / 健康检查 / 日志格式）
 ├── .env.example                # 全部配置项与默认值说明
 ├── .github/workflows/ci.yml    # CI：后端 34 项测试 + 前端构建 + 镜像构建
+├── docs/                       # 架构图（architecture.html 源 → architecture.png）与界面截图
 ├── run.py                      # 本地一键启动（校验依赖与产物 → 起服务 → 开浏览器）
 ├── src/                        # 模型内核（研究代码）
 │   ├── config.py  data.py  models.py  metrics.py  plots.py  experiment.py

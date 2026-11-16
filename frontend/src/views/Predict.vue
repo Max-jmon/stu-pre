@@ -17,8 +17,8 @@
         <el-col :span="8">
           <el-card shadow="hover" class="rescard">
             <div class="who">{{ result.name }}（{{ result.student_code }}）</div>
-            <el-progress type="dashboard" :percentage="Math.round(result.prob*100)"
-                         :color="ringColor" :width="150" />
+            <el-progress type="dashboard" :percentage="Math.round(result.prob*100)" :color="ringColor"
+                         :width="150" :format="pctText" />
             <div class="lvl">风险等级：<el-tag :type="tagType(result.risk_level)" size="large">{{ result.risk_level }}</el-tag></div>
             <div class="meta">模型：{{ result.model.toUpperCase() }}（已概率校准）　真实结果：{{ result.final_result }}</div>
             <div class="meta">评估时间：{{ fmt(result.created_at) }}</div>
@@ -167,6 +167,8 @@ const pct = (f) => Math.round(100 * Math.abs(f.contribution) / maxAbs.value)
 
 const tagType = (lv) => ({ 高: 'danger', 中: 'warning', 低: 'success' }[lv] || 'info')
 const ringColor = computed(() => { const p = result.value?.prob || 0; return p >= 0.7 ? '#f56c6c' : p >= 0.5 ? '#e6a23c' : '#67c23a' })
+// 与预警名单一致：≥99.5% 不再显示 100%，避免暗示「必然发生」
+const pctText = () => { const p = result.value?.prob || 0; return p >= 0.995 ? '≥99.5%' : (p * 100).toFixed(1) + '%' }
 const fmt = (t) => (t ? new Date(t).toLocaleString('zh-CN') : '')
 
 async function search(text) {
