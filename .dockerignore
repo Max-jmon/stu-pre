@@ -1,0 +1,20 @@
+# 构建上下文瘦身：镜像里只需要代码 + 模型包 + 演示库 + 实验 csv
+.git
+.github
+.workbuddy-ai
+**/__pycache__
+**/*.pyc
+*.log
+.env
+server.log
+
+# 原始数据（约 24MB）只在训练时需要，运行期用不到
+data/
+reference/
+
+# 前端依赖与产物：镜像里由 node 阶段重新构建
+frontend/node_modules
+frontend/dist
+
+# 说明文档
+*.md

@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# 数据与第三方参考代码（体积大，用 scripts/download_data.py 获取；数据许可 CC-BY 4.0）
+data/
+reference/
+
+# 日志
+*.log
+*.err
+
+# 环境变量（模板见 .env.example，真实 Key 不进仓库）
+.env
+
+# 前端依赖
+frontend/node_modules/
+
+# IDE / 本地工具产物
+.workbuddy-ai/
+.vscode/
+.idea/
+
+# --- 以下产物是「故意提交」的，保证 clone 后一条命令即可演示 ---
+#   backend/app.db   演示库（400 名学生 / 批次历史 / 干预记录，约 1MB）
+#   frontend/dist/   前端构建产物（由 FastAPI 同源托管，不提交则需 npm run build）
+#   models/bundle/   模型包（bundle.json / xgb.pkl / lstm.pt / calibrators.pkl）

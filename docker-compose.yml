@@ -1,0 +1,33 @@
+# 一键起服务：docker compose up -d
+# 打开 http://127.0.0.1:8000 ，演示账号 admin/admin123 | teacher/teacher123 | student/student123
+services:
+  app:
+    build:
+      context: .
+    image: student-risk-warning:1.1.0
+    container_name: student-risk-warning
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: prod
+      # 生产必须换成自己的随机串；不配置则用代码里的演示默认值（会在日志里提示）
+      APP_SECRET_KEY: ${APP_SECRET_KEY:-change-me-before-any-real-use}
+      # 同源静态托管不产生跨域；这里只放开本机访问，避免 allow_origins 全开
+      APP_CORS_ORIGINS: ${APP_CORS_ORIGINS:-http://127.0.0.1:8000}
+      APP_LOG_FORMAT: ${APP_LOG_FORMAT:-json}
+      APP_LOG_LEVEL: ${APP_LOG_LEVEL:-INFO}
+      # 每轮批量后自动只保留最近 20 批预测，演示库不会无限膨胀（0=不自动清理）
+      APP_BATCH_RETENTION: ${APP_BATCH_RETENTION:-20}
+      # 可选：配置后启用 GLM 解读，不配置自动降级为规则模板
+      LLM_API_KEY: ${LLM_API_KEY:-}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health',timeout=2).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+    # 想让批次历史跨容器重建保留下来，解开下面两行（把演示库挂到宿主机）：
+    # volumes:
+    #   - ./backend/app.db:/app/backend/app.db

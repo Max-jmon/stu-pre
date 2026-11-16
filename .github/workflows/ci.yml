@@ -1,0 +1,115 @@
+# CI：三条独立流水线 —— 后端回归测试 / 前端构建 / 镜像构建
+#
+# 为什么后端要先跑 data + 训练：仓库刻意不提交 24MB parquet 与 1MB 演示库（.gitignore），
+# 所以 CI 必须从零复现一遍；`models/bundle` 与数据都做了缓存，第二次起会快很多。
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: 后端测试（建库 → 迁移 → 回归测试）
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            backend/requirements.txt
+
+      - name: 安装依赖（torch 用 CPU 轮子，避免拉 CUDA 版）
+        run: |
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -r requirements.txt -r backend/requirements.txt
+
+      - name: 缓存 OULAD parquet 镜像
+        uses: actions/cache@v4
+        with:
+          path: data/raw/oulad
+          key: oulad-parquet-v1
+
+      - name: 准备数据
+        run: |
+          if [ -d data/raw/oulad ] && [ -n "$(ls -A data/raw/oulad)" ]; then
+            echo "数据已缓存，跳过下载"
+          else
+            python scripts/download_data.py
+          fi
+
+      - name: 训练并导出模型包（仓库内已有产物时跳过）
+        run: |
+          if [ -f models/bundle/bundle.json ] && [ -f models/bundle/xgb.pkl ]; then
+            echo "模型包已在仓库中，跳过训练"
+          else
+            python scripts/train_for_serving.py
+          fi
+
+      - name: 初始化演示库（400 名学生，走与应用启动同一条建表/迁移路径）
+        run: python backend/seed_db.py
+
+      - name: 校验迁移幂等（重复启动不应重复应用迁移）
+        run: |
+          python - <<'PY'
+          import backend.app.models  # noqa: F401  触发 ORM 注册
+          from backend.app.db import Base, engine
+          from backend.app.migrations import ensure_schema
+          applied = ensure_schema(engine, Base.metadata)
+          assert applied == [], f"重复执行不应再应用迁移：{applied}"
+          print("迁移幂等校验通过")
+          PY
+
+      - name: 回归测试（33 项）
+        run: python -m unittest discover -s tests -v
+
+  frontend:
+    name: 前端构建
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 安装依赖
+        run: npm ci
+        working-directory: frontend
+
+      - name: 生产构建（产物进 frontend/dist，由后端同源托管）
+        run: npm run build
+        working-directory: frontend
+
+  docker:
+    name: 镜像构建
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: build（只验证 Dockerfile 可用，不推送）
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: student-risk-warning:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
