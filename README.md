@@ -4,6 +4,13 @@
 基于 **OULAD（Open University Learning Analytics Dataset）** 学习行为点击流，用学生的**周级多变量时间序列**
 提前预测「学业困难（挂科 / 退学）」风险，支持单人预测、批量预警名单、实验数据看板。
 
+[![CI](https://github.com/Max-jmon/stu-pre/actions/workflows/ci.yml/badge.svg)](https://github.com/Max-jmon/stu-pre/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Vue](https://img.shields.io/badge/Vue-3-42b883?logo=vuedotjs&logoColor=white)
+
+> 演示数据来自 OULAD 测试集抽样；仓库自带演示库与模型包，`py run.py` 一条命令即可打开页面。
+
 ---
 
 ## 1. 系统架构
@@ -297,3 +304,12 @@ python -m unittest discover -s tests -v
 10. **高危区概率饱和**：演示库高风险学生的概率集中在 0.99 以上（top25 为 99.93%~99.98%），
     名单内按概率排序的区分度很低。展示层用「≥99.5%」避免暗示"必然发生"，但模型侧未针对极端区间加重校准
     （该区间样本少，Platt 是 sigmoid 拉不回来）；生产上更合适的是「风险等级 + 相对排名」而非单一绝对概率。
+
+---
+
+## 9. 许可
+
+- **代码**：[MIT](LICENSE) —— 可自由使用、修改、分发与商用，保留版权声明即可。
+- **数据**：OULAD 为 **CC-BY 4.0**，引用 Kuzilek et al. (2017), *Scientific Data* 4:170171。
+  仓库不提交原始数据（约 24MB），由 `scripts/download_data.py` 从 parquet 镜像获取。
+- **演示库中的人名**（如「王超」）由程序随机生成，与真实个人无关；`final_result` 来自公开数据集，仅用于演示。
